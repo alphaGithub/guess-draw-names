@@ -30,12 +30,14 @@
       <p class="center muted" style="margin:16px 0 0;font-size:.9rem">Just curious? <a href="/leaderboard">See the leaderboard →</a></p>
     </form>
   </main>
+  <script src="/scene.js"></script>
   <script src="/app.js"></script>
   <script>
     api('/api/auth/me').then((me) => {
       location.href = me.role === 'admin' ? '/admin.html' : '/dashboard.html';
     }).catch(() => {});
 
+    document.body.append(Object.assign(christmasLights(), { className: "lights fixed" }));
     const pw = passwordInput({ id: 'password', autocomplete: 'current-password' });
     document.getElementById('pwSlot').replaceWith(pw.wrap);
 

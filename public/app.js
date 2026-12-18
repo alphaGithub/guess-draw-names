@@ -198,46 +198,6 @@ const UI = (() => {
   };
 })();
 
-/* ---------------- ambience: snow ---------------- */
-(function snow() {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const canvas = el('canvas', { id: 'snow', 'aria-hidden': 'true' });
-  document.addEventListener('DOMContentLoaded', () => document.body.prepend(el('div', { class: 'ambient' }), canvas));
-  const ctx = canvas.getContext('2d');
-  let w, h, flakes;
-  const resize = () => {
-    w = canvas.width = innerWidth * devicePixelRatio;
-    h = canvas.height = innerHeight * devicePixelRatio;
-    canvas.style.width = `${innerWidth}px`;
-    canvas.style.height = `${innerHeight}px`;
-    const count = Math.min(90, Math.round(innerWidth / 14));
-    flakes = Array.from({ length: count }, () => ({
-      x: Math.random() * w, y: Math.random() * h,
-      r: (Math.random() * 1.8 + 0.6) * devicePixelRatio,
-      vy: (Math.random() * 0.5 + 0.25) * devicePixelRatio,
-      drift: Math.random() * Math.PI * 2,
-      a: Math.random() * 0.5 + 0.25,
-    }));
-  };
-  const tick = () => {
-    ctx.clearRect(0, 0, w, h);
-    for (const f of flakes) {
-      f.y += f.vy;
-      f.drift += 0.01;
-      f.x += Math.sin(f.drift) * 0.3 * devicePixelRatio;
-      if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
-      ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(235, 246, 255, ${f.a})`;
-      ctx.fill();
-    }
-    requestAnimationFrame(tick);
-  };
-  addEventListener('resize', resize);
-  resize();
-  requestAnimationFrame(tick);
-})();
-
 /* ---------------- confetti burst ---------------- */
 function confetti() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -278,8 +238,10 @@ function countUp(node, to, suffix = '') {
 
 /** Shared page chrome: top bar with brand + right-side content. */
 function topbar(...right) {
-  return el('header', { class: 'topbar' },
+  const header = el('header', { class: 'topbar' },
     el('div', { class: 'topbar-inner' },
       el('a', { class: 'brand', href: '/' }, el('span', { class: 'brand-mark' }, '🎁'), el('span', { class: 'brand-text' }, 'Secret Santa Guess')),
       el('div', { class: 'row' }, ...right)));
+  if (typeof christmasLights === 'function') header.append(christmasLights());
+  return header;
 }

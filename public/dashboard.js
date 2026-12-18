@@ -31,7 +31,7 @@ function render() {
   }
   return show(el('section', { class: 'card state' },
     el('div', { class: 'emoji' }, '🎄'),
-    el('span', { class: 'pill' }, 'Pending'),
+    el('div', { style: 'margin-top:10px' }, el('span', { class: 'pill' }, 'Pending')),
     el('h2', {}, `Ready, ${me.name.split(' ')[0]}?`),
     el('p', {}, `There are ${game.participants.length} players. Guess who is giving a gift to whom. You get one shot, so think it through!`),
     el('button', { class: 'green', onclick: renderForm }, 'Start guessing →')));
