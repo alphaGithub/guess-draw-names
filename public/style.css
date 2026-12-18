@@ -463,6 +463,10 @@ dialog.modal.closing { animation: pop-out 0.18s var(--ease) both; }
 }
 .reveal-row:last-child { border-bottom: 0; }
 .reveal-row.is-right { background: linear-gradient(90deg, transparent, rgba(74, 222, 154, 0.06)); }
+.reveal-row.mine { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr); }
+.reveal-row .who .hand { white-space: normal; overflow-wrap: anywhere; }
+.pill.locked { color: var(--gold); border-color: rgba(255, 200, 87, 0.35); }
+.pill.locked::before { display: none; }
 .r-guess { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
 .r-label { font-family: var(--mono); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
 .pair {

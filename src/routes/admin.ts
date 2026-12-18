@@ -99,6 +99,19 @@ router.delete('/users/:id', async (req, res) => {
   res.json({ ok: true });
 });
 
+// Clear one player's submitted guesses so they can guess again (only while guessing is open).
+router.delete('/users/:id/submission', async (req, res) => {
+  if (!isValidObjectId(req.params.id)) throw new HttpError(404, 'User not found');
+  const event = await getEvent();
+  if (event.status !== 'open') throw new HttpError(409, 'Guesses can only be reset while guessing is open');
+  if (!event.participants.some((p) => String(p) === req.params.id)) {
+    throw new HttpError(404, 'That user is not playing in this event');
+  }
+  const { deletedCount } = await Submission.deleteOne({ user: req.params.id });
+  if (!deletedCount) throw new HttpError(404, 'This player has no guesses to reset');
+  res.json({ ok: true });
+});
+
 router.get('/event', async (_req, res) => {
   const event = await getEvent();
   const users = await User.find({ _id: { $in: event.participants } }).sort({ name: 1 });

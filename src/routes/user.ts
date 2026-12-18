@@ -28,14 +28,18 @@ router.get('/game', async (req, res) => {
     body.participants = users.map((u) => ({ id: String(u._id), name: u.name, avatar: u.avatar ?? null }));
   }
 
-  if (event.status === 'published' && isParticipant) {
-    body.score = submission?.score ?? 0;
-    body.total = event.result.length;
-    body.result = event.result.map((p) => ({ giver: String(p.giver), receiver: String(p.receiver) }));
+  // A player can always see their own submitted guesses (read-only).
+  if (submission || event.status === 'published') {
     body.guesses = (submission?.guesses ?? []).map((p) => ({
       giver: String(p.giver),
       receiver: String(p.receiver),
     }));
+  }
+
+  if (event.status === 'published' && isParticipant) {
+    body.score = submission?.score ?? 0;
+    body.total = event.result.length;
+    body.result = event.result.map((p) => ({ giver: String(p.giver), receiver: String(p.receiver) }));
   }
 
   res.json(body);

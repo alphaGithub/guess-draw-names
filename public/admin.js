@@ -71,6 +71,15 @@ async function deleteUser(u) {
   if (ok) await act(() => api(`/api/admin/users/${u.id}`, { method: 'DELETE' }), `${u.name} deleted`);
 }
 
+async function resetGuesses(u) {
+  const ok = await UI.confirm({
+    title: `Reset ${u.name}’s guesses?`,
+    message: 'Their submitted guesses will be deleted so they can guess again. They’ll see the guessing form after refreshing.',
+    confirmText: 'Reset guesses', tone: 'danger', icon: '↩️',
+  });
+  if (ok) await act(() => api(`/api/admin/users/${u.id}/submission`, { method: 'DELETE' }), `${u.name} can guess again`);
+}
+
 async function eventAction(kind, button) {
   const dialogs = {
     start: {
@@ -181,6 +190,9 @@ function usersCard() {
       locked ? el('td', {}, u.participant ? (u.submitted ? el('span', { class: 'right' }, 'Submitted') : el('span', { class: 'muted' }, 'Waiting')) : '') : null,
       event.status === 'published' ? el('td', { class: 'mono' }, u.participant ? (u.score ?? 0) : '') : null,
       el('td', {}, el('div', { class: 'row', style: 'justify-content:flex-end;flex-wrap:nowrap' },
+        event.status === 'open' && u.participant && u.submitted
+          ? el('button', { class: 'ghost small', title: 'Let this player guess again', onclick: () => resetGuesses(u) }, '↩ Reset guesses')
+          : null,
         el('button', { class: 'ghost small', onclick: () => editUser(u) }, 'Edit'),
         el('button', { class: 'danger-ghost small', onclick: () => deleteUser(u) }, 'Delete'))));
   });

@@ -56,7 +56,7 @@ function render() {
   }
   if (game.status === 'published') return renderResults();
   if (game.submitted) {
-    return show(stateCard('🎁', 'Guesses locked in!', 'Now we wait for the big reveal. Refresh after the admin posts the final result to see your score.', refreshButton()));
+    return renderLockedIn();
   }
   if (game.status === 'closed') {
     return show(stateCard('🔒', 'Guessing is closed', 'You didn’t submit in time, so your score is 0 this round. Results are on the way!', refreshButton()));
@@ -126,6 +126,29 @@ function renderForm() {
     el('p', { class: 'sub' }, 'Tap a row to pick who that person gives to. Everyone gives one gift and gets one, nobody gives to themselves, and each person can only be picked once.'),
     form));
   refresh();
+}
+
+/** After submitting: the player's own guesses, view-only. */
+function renderLockedIn() {
+  const byId = Object.fromEntries(game.participants.map((p) => [p.id, p]));
+  const person = (id) => (byId[id] ? who(byId[id].name, byId[id].avatar) : el('span', { class: 'muted' }, '—'));
+  const order = Object.fromEntries(game.participants.map((p, i) => [p.id, i]));
+  const guesses = [...(game.guesses || [])].sort((a, b) => order[a.giver] - order[b.giver]);
+  const submittedAt = game.submittedAt ? new Date(game.submittedAt) : null;
+  show(
+    stateCard('🎁', 'Guesses locked in!', 'Now we wait for the big reveal. Refresh after the admin posts the final result to see your score.', refreshButton()),
+    el('section', { class: 'card' },
+      el('div', { class: 'row' },
+        el('div', {}, el('span', { class: 'eyebrow' }, 'Your answers'), el('h2', { style: 'margin-top:4px' }, 'Your locked-in guesses')),
+        el('span', { class: 'spacer' }),
+        el('span', { class: 'pill locked' }, '🔒 Locked')),
+      el('p', { class: 'sub' },
+        submittedAt ? `Submitted ${submittedAt.toLocaleString()}. ` : '',
+        'These can’t be changed. If you made a mistake, ask the admin to reset your guesses.'),
+      el('div', { class: 'reveal' }, guesses.map((g) => el('div', { class: 'reveal-row mine' },
+        el('div', { class: 'r-giver' }, person(g.giver)),
+        el('span', { class: 'arrow' }, '🎁→'),
+        el('div', { class: 'r-receiver' }, person(g.receiver)))))));
 }
 
 function renderResults() {
