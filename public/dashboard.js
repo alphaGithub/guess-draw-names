@@ -64,61 +64,42 @@ function render() {
   return show(el('section', { class: 'card state' },
     el('div', { class: 'emoji' }, '🎄'),
     el('div', { style: 'margin-top:10px' }, el('span', { class: 'pill' }, 'Pending')),
-    el('h2', {}, `Ready, ${me.name.split(' ')[0]}?`),
+    el('h2', {}, 'Ready, ', el('span', { class: 'hand' }, me.name.split(' ')[0]), '?'),
     el('p', {}, `There are ${game.participants.length} players. Guess who is giving a gift to whom. You get one shot, so think it through!`),
     el('button', { class: 'green', onclick: renderForm }, 'Start guessing →')));
 }
 
 function renderForm() {
   const people = game.participants;
-  const selects = [];
-  const rows = [];
   const bar = el('span');
   const count = el('span', { class: 'mono muted' });
-
-  function refresh() {
-    const taken = new Set(selects.map((s) => s.value).filter(Boolean));
-    selects.forEach((s, i) => {
-      for (const opt of s.options) {
-        if (opt.value) opt.disabled = opt.value !== s.value && taken.has(opt.value);
-      }
-      rows[i].classList.toggle('done', Boolean(s.value));
-    });
-    bar.style.width = `${(taken.size / people.length) * 100}%`;
-    count.textContent = `${taken.size} / ${people.length} picked`;
-  }
-
-  for (const giver of people) {
-    const select = el('select', { 'data-giver': giver.id, 'aria-label': `${giver.name} gives to`, onchange: refresh },
-      el('option', { value: '' }, 'Pick someone…'),
-      people.filter((p) => p.id !== giver.id).map((p) => el('option', { value: p.id }, p.name)));
-    selects.push(select);
-    rows.push(el('div', { class: 'match-row' },
-      el('span', { class: 'giver' }, avatar(giver.name), giver.name),
-      el('span', { class: 'arrow' }, '🎁→'),
-      select));
-  }
+  const refresh = () => {
+    const n = mf.filled();
+    bar.style.width = `${(n / people.length) * 100}%`;
+    count.textContent = `${n} / ${people.length} picked`;
+  };
+  const mf = matchForm(people, {}, { onChange: refresh });
 
   const submit = el('button', { type: 'submit', class: 'green' }, 'Submit guesses');
   const cancel = el('button', { type: 'button', class: 'ghost' }, 'Back');
   cancel.addEventListener('click', async () => {
-    const dirty = selects.some((s) => s.value);
+    const dirty = mf.filled() > 0;
     if (!dirty || await UI.confirm({ title: 'Leave without submitting?', message: 'Your picks on this page will be lost.', confirmText: 'Leave', tone: 'danger', icon: '🫣' })) render();
   });
 
   const form = el('form', {},
     el('div', { class: 'row', style: 'margin-bottom:10px' }, count),
     el('div', { class: 'progress', style: 'margin-bottom:18px' }, bar),
-    el('div', { class: 'match-list' }, rows),
+    mf.node,
     el('div', { class: 'row', style: 'margin-top:20px' }, submit, cancel));
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const guesses = selects.map((s) => ({ giver: s.dataset.giver, receiver: s.value }));
+    const guesses = mf.values();
     const missing = guesses.filter((g) => !g.receiver).length;
     if (missing) {
       UI.error(`Still ${missing} to go: pick a receiver for everyone first.`);
-      rows.find((r, i) => !selects[i].value)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      mf.missing()?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     const ok = await UI.confirm({
@@ -142,23 +123,26 @@ function renderForm() {
   show(el('section', { class: 'card' },
     el('span', { class: 'eyebrow' }, 'Your guesses'),
     el('h2', {}, 'Who gives to whom?'),
-    el('p', { class: 'sub' }, 'Everyone gives one gift and gets one. Nobody gives to themselves, and each person can only be picked once.'),
+    el('p', { class: 'sub' }, 'Tap a row to pick who that person gives to. Everyone gives one gift and gets one, nobody gives to themselves, and each person can only be picked once.'),
     form));
   refresh();
 }
 
 function renderResults() {
-  const nameOf = Object.fromEntries(game.participants.map((p) => [p.id, p.name]));
+  const byId = Object.fromEntries(game.participants.map((p) => [p.id, p]));
+  const person = (id, size) => (byId[id] ? who(byId[id].name, byId[id].avatar, size) : '—');
   const guessed = Object.fromEntries(game.guesses.map((g) => [g.giver, g.receiver]));
   const scoreNode = el('div', { class: 'score' }, '0');
   const rows = game.result.map((r) => {
     const guess = guessed[r.giver];
     const correct = guess === r.receiver;
-    return el('tr', {},
-      el('td', {}, who(nameOf[r.giver])),
-      el('td', {}, nameOf[r.receiver]),
-      el('td', { class: guess ? (correct ? 'right' : 'wrong') : 'muted' },
-        guess ? `${correct ? '✓' : '✗'} ${nameOf[guess]}` : '—'));
+    return el('div', { class: `reveal-row ${guess ? (correct ? 'is-right' : 'is-wrong') : ''}` },
+      el('div', { class: 'r-giver' }, person(r.giver)),
+      el('span', { class: 'arrow' }, '🎁→'),
+      el('div', { class: 'r-receiver' }, person(r.receiver)),
+      el('div', { class: `r-guess ${guess ? (correct ? 'right' : 'wrong') : 'muted'}` },
+        el('span', { class: 'r-label' }, 'Your guess'),
+        guess ? el('span', { class: 'verdict' }, el('b', {}, correct ? '✓' : '✗'), person(guess, 'sm')) : '—'));
   });
   const great = game.score > 0 && game.score >= game.total / 2;
   show(
@@ -172,9 +156,7 @@ function renderResults() {
     el('section', { class: 'card' },
       el('h2', {}, 'The big reveal'),
       el('p', { class: 'sub' }, 'Who really gave to whom, next to your guesses.'),
-      el('div', { class: 'table-wrap' }, el('table', {},
-        el('thead', {}, el('tr', {}, el('th', {}, 'Giver'), el('th', {}, 'Gave to'), el('th', {}, 'Your guess'))),
-        el('tbody', {}, rows)))));
+      el('div', { class: 'reveal' }, rows)));
   countUp(scoreNode, game.score);
   if (great) setTimeout(confetti, 400);
 }
@@ -193,7 +175,7 @@ requireLogin('user').then((user) => {
   if (!user) return;
   me = user;
   document.body.insertBefore(topbar(
-    el('span', { class: 'who hide-sm muted' }, avatar(me.name), me.name),
+    el('span', { class: 'me' }, who(me.name, me.avatar)),
     el('button', { class: 'ghost small', onclick: logout }, 'Log out')), view);
   load();
 });

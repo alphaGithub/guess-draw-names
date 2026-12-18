@@ -25,7 +25,7 @@ router.get('/game', async (req, res) => {
 
   if (isParticipant && event.status !== 'setup') {
     const users = await User.find({ _id: { $in: event.participants } }).sort({ name: 1 });
-    body.participants = users.map((u) => ({ id: String(u._id), name: u.name }));
+    body.participants = users.map((u) => ({ id: String(u._id), name: u.name, avatar: u.avatar ?? null }));
   }
 
   if (event.status === 'published' && isParticipant) {

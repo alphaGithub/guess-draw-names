@@ -38,11 +38,12 @@ async function addUser() {
       { name: 'name', label: 'Name', placeholder: 'e.g. Priya Sharma' },
       { name: 'username', label: 'Username', placeholder: 'e.g. priya' },
       { name: 'password', label: 'Password', type: 'password', autocomplete: 'new-password' },
+      { name: 'avatar', label: 'Avatar', type: 'avatar', nameFrom: 'name' },
     ],
     validate: (v) => validateUser(v),
   });
   if (!values) return;
-  await act(() => api('/api/admin/users', { method: 'POST', body: values }), `${values.name.trim()} added 🎉`);
+  await act(() => api('/api/admin/users', { method: 'POST', body: { ...values, avatar: values.avatar || null } }), `${values.name.trim()} added 🎉`);
 }
 
 async function editUser(u) {
@@ -52,11 +53,12 @@ async function editUser(u) {
     fields: [
       { name: 'name', label: 'Name', value: u.name },
       { name: 'password', label: 'New password (optional)', type: 'password', autocomplete: 'new-password' },
+      { name: 'avatar', label: 'Avatar', type: 'avatar', nameFrom: 'name', value: u.avatar || '' },
     ],
     validate: (v) => validateUser(v, { requirePassword: false }),
   });
   if (!values) return;
-  const body = { name: values.name };
+  const body = { name: values.name, avatar: values.avatar || null };
   if (values.password) body.password = values.password;
   await act(() => api(`/api/admin/users/${u.id}`, { method: 'PATCH', body }), 'Saved');
 }
@@ -140,30 +142,15 @@ function resultCard() {
   if (event.status !== 'closed' && event.status !== 'published') return null;
   const people = event.participants;
   const current = Object.fromEntries(event.result.map((p) => [p.giver, p.receiver]));
-  const selects = [];
-  const rows = [];
-  const refresh = () => {
-    const taken = new Set(selects.map((s) => s.value).filter(Boolean));
-    selects.forEach((s, i) => {
-      for (const o of s.options) if (o.value) o.disabled = o.value !== s.value && taken.has(o.value);
-      rows[i].classList.toggle('done', Boolean(s.value));
-    });
-  };
-  for (const giver of people) {
-    const s = el('select', { 'data-giver': giver.id, 'aria-label': `${giver.name} gave to`, onchange: refresh },
-      el('option', { value: '' }, 'Pick…'),
-      people.filter((p) => p.id !== giver.id).map((p) =>
-        el('option', { value: p.id, selected: current[giver.id] === p.id }, p.name)));
-    selects.push(s);
-    rows.push(el('div', { class: 'match-row' }, el('span', { class: 'giver' }, avatar(giver.name), giver.name), el('span', { class: 'arrow' }, '🎁→'), s));
-  }
+  const mf = matchForm(people, current, { verb: 'gave a gift to' });
   const save = el('button', { type: 'submit', class: 'green' }, event.status === 'published' ? 'Update result' : '✨ Save & publish scores');
-  const form = el('form', {}, el('div', { class: 'match-list' }, rows), el('div', { class: 'row', style: 'margin-top:18px' }, save));
+  const form = el('form', {}, mf.node, el('div', { class: 'row', style: 'margin-top:18px' }, save));
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const pairs = selects.map((s) => ({ giver: s.dataset.giver, receiver: s.value }));
+    const pairs = mf.values();
     if (pairs.some((p) => !p.receiver)) {
       UI.error('Pick who everyone actually gave to.');
+      mf.missing()?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       return;
     }
     const ok = await UI.confirm({
@@ -173,7 +160,6 @@ function resultCard() {
     });
     if (ok && await act(() => api('/api/admin/event/result', { method: 'POST', body: { pairs } }), 'Scores published! 🎉', save)) confetti();
   });
-  setTimeout(refresh);
   return el('section', { class: 'card' },
     el('span', { class: 'eyebrow' }, 'Final result'),
     el('h2', {}, 'The big reveal'),
@@ -189,7 +175,7 @@ function usersCard() {
       () => api(`/api/admin/users/${u.id}`, { method: 'PATCH', body: { enabled: toggle.checked } }),
       `${u.name} ${toggle.checked ? 'is in' : 'is out'}`));
     return el('tr', {},
-      el('td', {}, who(u.name)),
+      el('td', {}, who(u.name, u.avatar)),
       el('td', { class: 'mono muted hide-sm' }, u.username),
       el('td', {}, locked ? (u.participant ? '✅' : el('span', { class: 'muted' }, 'No')) : toggle),
       locked ? el('td', {}, u.participant ? (u.submitted ? el('span', { class: 'right' }, 'Submitted') : el('span', { class: 'muted' }, 'Waiting')) : '') : null,

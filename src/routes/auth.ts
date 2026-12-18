@@ -61,7 +61,7 @@ router.get('/me', async (req, res) => {
     res.status(401).json({ error: 'Not logged in' });
     return;
   }
-  res.json({ role: 'user', name: user.name, username: user.username });
+  res.json({ role: 'user', name: user.name, username: user.username, avatar: user.avatar ?? null });
 });
 
 export default router;

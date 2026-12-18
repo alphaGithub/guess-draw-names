@@ -16,8 +16,8 @@ api('/api/public/leaderboard').then((data) => {
   const scorers = lb.filter((r) => r.score > 0);
   // Podium order: 2nd, 1st, 3rd (only players who scored)
   const top = [scorers[1], scorers[0], scorers[2]].map((r, i) => r && el('div', { class: `spot p${[2, 1, 3][i]}` },
-    el('div', { class: 'medal' }, MEDALS[r.rank - 1] || '🎖️'),
-    el('div', { class: 'name' }, r.name),
+    el('div', { class: 'podium-av' }, avatar(r.name, r.avatar, 'xl'), el('span', { class: 'medal' }, MEDALS[r.rank - 1] || '🎖️')),
+    el('div', { class: 'name hand' }, r.name),
     el('div', { class: 'pts' }, `${r.score} / ${data.total}`)));
 
   view.replaceChildren(
@@ -31,12 +31,12 @@ api('/api/public/leaderboard').then((data) => {
         el('thead', {}, el('tr', {}, el('th', {}, '#'), el('th', {}, 'Player'), el('th', {}, 'Score'))),
         el('tbody', {}, lb.map((r) => el('tr', {},
           el('td', { class: 'mono' }, medal(r)),
-          el('td', {}, who(r.name), r.submitted ? '' : el('span', { class: 'muted', style: 'font-size:.85rem' }, ' · no guesses')),
+          el('td', {}, who(r.name, r.avatar), r.submitted ? '' : el('span', { class: 'muted', style: 'font-size:.85rem' }, ' · no guesses')),
           el('td', { class: 'mono' }, `${r.score} / ${data.total}`))))))),
     el('section', { class: 'card' },
       el('h2', {}, 'Who gave to whom'),
       el('p', { class: 'sub' }, 'The secret’s out 🎅'),
       el('div', { class: 'pairs' }, data.pairs.map((p) =>
-        el('div', { class: 'pair' }, avatar(p.giver), el('span', { class: 'nm' }, p.giver), el('span', { class: 'arrow' }, '→'), el('span', { class: 'nm' }, `🎁 ${p.receiver}`))))));
+        el('div', { class: 'pair' }, who(p.giver, p.giverAvatar), el('span', { class: 'arrow' }, '🎁→'), who(p.receiver, p.receiverAvatar))))));
   setTimeout(confetti, 500);
 }).catch((err) => UI.error(err.message));

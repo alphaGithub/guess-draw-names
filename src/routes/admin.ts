@@ -5,6 +5,7 @@ import { config } from '../config';
 import { getEvent, Submission, User } from '../models';
 import { HttpError, parsePairs, recomputeScores } from '../game';
 import { requireRole } from '../auth';
+import { parseAvatar } from '../avatars';
 
 const router = Router();
 router.use(requireRole('admin'));
@@ -28,6 +29,7 @@ router.get('/users', async (_req, res) => {
       id: String(u._id),
       name: u.name,
       username: u.username,
+      avatar: u.avatar ?? null,
       enabled: u.enabled,
       participant: participants.has(String(u._id)),
       submitted: subs.has(String(u._id)),
@@ -46,8 +48,10 @@ router.post('/users', async (req, res) => {
   }
   if (username === config.adminUser) throw new HttpError(400, 'That username is reserved');
   if (!validPassword(password)) throw new HttpError(400, 'Password must be at least 4 characters');
+  const avatar = parseAvatar(req.body?.avatar ?? null);
+  if (avatar === undefined) throw new HttpError(400, 'Unknown avatar');
   try {
-    const user = await User.create({ name, username, passwordHash: await bcrypt.hash(password, 10) });
+    const user = await User.create({ name, username, avatar, passwordHash: await bcrypt.hash(password, 10) });
     res.status(201).json({ id: String(user._id) });
   } catch (err: any) {
     if (err?.code === 11000) throw new HttpError(409, 'Username already exists');
@@ -60,6 +64,11 @@ router.patch('/users/:id', async (req, res) => {
   const user = await User.findById(req.params.id);
   if (!user) throw new HttpError(404, 'User not found');
   const { name, password, enabled } = req.body ?? {};
+  if (req.body && 'avatar' in req.body) {
+    const avatar = parseAvatar(req.body.avatar);
+    if (avatar === undefined) throw new HttpError(400, 'Unknown avatar');
+    user.avatar = avatar;
+  }
   if (name !== undefined) {
     if (!String(name).trim()) throw new HttpError(400, 'Name cannot be empty');
     user.name = String(name).trim();
@@ -98,7 +107,7 @@ router.get('/event', async (_req, res) => {
     startedAt: event.startedAt ?? null,
     closedAt: event.closedAt ?? null,
     publishedAt: event.publishedAt ?? null,
-    participants: users.map((u) => ({ id: String(u._id), name: u.name })),
+    participants: users.map((u) => ({ id: String(u._id), name: u.name, avatar: u.avatar ?? null })),
     result: event.result.map((p) => ({ giver: String(p.giver), receiver: String(p.receiver) })),
   });
 });

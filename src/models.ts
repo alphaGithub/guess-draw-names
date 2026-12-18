@@ -19,6 +19,7 @@ const userSchema = new Schema(
     username: { type: String, required: true, unique: true, trim: true, lowercase: true },
     passwordHash: { type: String, required: true },
     enabled: { type: Boolean, default: true },
+    avatar: { type: String, default: null },
   },
   { timestamps: true },
 );
