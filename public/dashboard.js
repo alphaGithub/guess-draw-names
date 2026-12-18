@@ -296,20 +296,17 @@ function renderResults() {
 async function changePassword() {
   const ok = await UI.prompt({
     title: 'Change your password', icon: '🔑', confirmText: 'Update password',
-    message: 'Enter your current password, then choose a new one.',
+    message: 'Choose a new password for your account.',
     fields: [
-      { name: 'current', label: 'Current password', type: 'password', autocomplete: 'current-password' },
       { name: 'next', label: 'New password', type: 'password', autocomplete: 'new-password' },
       { name: 'confirm', label: 'Confirm new password', type: 'password', autocomplete: 'new-password' },
     ],
     validate: (v) => {
-      if (!v.current) return 'Enter your current password.';
       if (v.next.length < 4) return 'New password must be at least 4 characters.';
       if (v.next !== v.confirm) return 'The new passwords don’t match.';
-      if (v.next === v.current) return 'New password must be different from the current one.';
       return null;
     },
-    onSubmit: (v) => api('/api/auth/password', { method: 'POST', body: { currentPassword: v.current, newPassword: v.next } }),
+    onSubmit: (v) => api('/api/auth/password', { method: 'POST', body: { newPassword: v.next } }),
   });
   if (ok) UI.success('Password updated 🔒');
 }
