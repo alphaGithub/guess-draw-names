@@ -17,7 +17,7 @@ const show = (...nodes) => {
 };
 
 /**
- * "Who's playing" card. Before the start it lists who's in so far; once the game
+ * "Who's playing" card. Before the start it lists who's in so far; once the event
  * starts each player shows ✓ Locked in / ⏳ Pending (✗ Missed after closing).
  */
 function playersCard() {
@@ -70,7 +70,7 @@ function playersCard() {
     } else {
       count.textContent = `${players.length} ${players.length === 1 ? 'player' : 'players'} so far`;
       sub.textContent = players.length
-        ? 'Here’s who the admin has added so far. More may join before the game starts.'
+        ? 'Here’s who the admin has added so far. More may join before the event starts.'
         : 'No players yet. The admin is still adding people.';
     }
     progress.classList.toggle('hidden', !started);
@@ -121,7 +121,7 @@ function renderWaitingRoom() {
     el('p', { class: 'sub' }, 'Jump over trees, snowmen and gift piles. Hold to jump higher, and grab floating presents for bonus points.'));
   const pc = playersCard();
   show(
-    stateCard('⏳', 'The game hasn’t started yet', 'The admin is still setting things up. We’ll let you know the moment guessing opens.', refreshButton()),
+    stateCard('⏳', 'The event hasn’t started yet', 'The admin is still setting things up. We’ll let you know the moment guessing opens.', refreshButton()),
     gameCard,
     pc.node);
   miniGame = SleighRun.mount(gameCard);
@@ -133,7 +133,7 @@ function renderWaitingRoom() {
         clearInterval(startPoll);
         startPoll = null;
         game = latest;
-        UI.toast('🎄 The game has started! Hit Refresh when you’re ready to guess.', 'success', 10000);
+        UI.toast('🎄 The event has started! Hit Refresh when you’re ready to guess.', 'success', 10000);
       }
     } catch { /* ignore transient errors */ }
   }, 20000);

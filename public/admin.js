@@ -138,7 +138,7 @@ async function resetGuesses(u) {
 async function eventAction(kind, button) {
   const dialogs = {
     start: {
-      title: 'Start the game?', icon: '🚀', confirmText: 'Start',
+      title: 'Start the event?', icon: '🚀', confirmText: 'Start',
       message: `${users.filter((u) => u.enabled).length} enabled players will be locked in and can start guessing.`,
     },
     close: {
@@ -150,7 +150,7 @@ async function eventAction(kind, button) {
       message: 'All guesses and the final result will be deleted. Users stay.',
     },
   };
-  const msgs = { start: 'Game started! 🎄', close: 'Guessing closed', reset: 'Event reset' };
+  const msgs = { start: 'Event started! 🎄', close: 'Guessing closed', reset: 'Event reset' };
   if (!(await UI.confirm(dialogs[kind]))) return;
   await act(() => api(`/api/admin/event/${kind}`, { method: 'POST' }), msgs[kind], button);
 }
@@ -160,7 +160,7 @@ function eventCard() {
   const submitted = users.filter((u) => u.participant && u.submitted).length;
   const enabled = users.filter((u) => u.enabled).length;
   const info = {
-    setup: 'Add players, choose who’s in, then start the game.',
+    setup: 'Add players, choose who’s in, then start the event.',
     open: 'Players are guessing. Close guessing when everyone’s done.',
     closed: 'Guessing is closed. Enter the real pairs below to publish scores.',
     published: 'Scores are live. Share the leaderboard!',
@@ -173,7 +173,7 @@ function eventCard() {
     b.addEventListener('click', () => eventAction(kind, b));
     return b;
   };
-  if (event.status === 'setup') buttons.push(btn('🚀 Start game', 'start', 'green'));
+  if (event.status === 'setup') buttons.push(btn('🚀 Start event', 'start', 'green'));
   if (event.status === 'open') buttons.push(btn('🔒 Close guessing', 'close', ''));
   if (event.status !== 'setup') buttons.push(btn('Reset event', 'reset', 'danger-ghost'));
 
@@ -258,7 +258,7 @@ function usersCard() {
       el('div', {}, el('span', { class: 'eyebrow' }, 'People'), el('h2', { style: 'margin-top:4px' }, `Players (${users.length})`)),
       el('span', { class: 'spacer' }),
       el('button', { class: 'green small', onclick: addUser }, '+ Add player')),
-    locked ? el('p', { class: 'sub', style: 'margin-top:8px' }, 'The player list is locked while the game is running.') : null,
+    locked ? el('p', { class: 'sub', style: 'margin-top:8px' }, 'The player list is locked while the event is running.') : null,
     users.length
       ? el('div', { class: 'table-wrap', style: 'margin-top:12px' }, el('table', {},
         el('thead', {}, el('tr', {}, head.map((h) => el('th', { class: h === 'Username' ? 'hide-sm' : null }, h)))),
