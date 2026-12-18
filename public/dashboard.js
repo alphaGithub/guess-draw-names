@@ -4,14 +4,112 @@ let me = null;
 
 let miniGame = null;
 let startPoll = null;
+let playersPoll = null;
 
 const show = (...nodes) => {
   miniGame?.destroy();
   miniGame = null;
   clearInterval(startPoll);
   startPoll = null;
+  clearInterval(playersPoll);
+  playersPoll = null;
   view.replaceChildren(...nodes);
 };
+
+/**
+ * "Who's playing" card. Before the start it lists who's in so far; once the game
+ * starts each player shows ✓ Locked in / ⏳ Pending (✗ Missed after closing).
+ */
+function playersCard() {
+  const eyebrow = el('span', { class: 'eyebrow' });
+  const title = el('h2', { style: 'margin-top:4px' });
+  const count = el('span', { class: 'pill' });
+  const bar = el('span');
+  const progress = el('div', { class: 'progress hidden', style: 'margin:14px 0 4px' }, bar);
+  const sub = el('p', { class: 'sub' });
+  const grid = el('div', { class: 'players-grid' });
+  const node = el('section', { class: 'card players-card' },
+    el('div', { class: 'row' }, el('div', {}, eyebrow, title), el('span', { class: 'spacer' }), count),
+    sub, progress, grid);
+  const tiles = new Map();
+  let firstPaint = true;
+
+  function statusOf(p, status) {
+    if (status === 'setup') return null;
+    if (p.submitted) return ['ok', '✓ Locked in'];
+    return status === 'open' ? ['wait', '⏳ Pending'] : ['miss', '✗ Missed'];
+  }
+
+  function makeTile(p, i) {
+    const av = el('div', { class: 'pt-av', style: `--float-delay:${(-(i * 0.37) % 3).toFixed(2)}s;--float-dur:${(2.6 + (i % 5) * 0.3).toFixed(1)}s` },
+      avatar(p.name, p.avatar, 'lg'));
+    const badge = el('span', { class: 'pt-status hidden' });
+    const t = el('div', { class: `player-tile${p.isMe ? ' me' : ''}`, style: `animation-delay:${firstPaint ? i * 45 : 0}ms` },
+      p.isMe ? el('span', { class: 'you' }, 'You') : null,
+      av, el('span', { class: 'hand pt-name' }, p.name), badge);
+    t.addEventListener('animationend', (e) => { if (e.animationName === 'tile-pop') t.classList.add('seen'); });
+    t.addEventListener('click', () => {
+      av.classList.remove('wiggle'); void av.offsetWidth; av.classList.add('wiggle');
+    });
+    t._badge = badge;
+    return t;
+  }
+
+  function update(data) {
+    const { status, players } = data;
+    const started = status !== 'setup';
+    eyebrow.textContent = started ? 'Player status' : 'The crew';
+    title.textContent = started ? 'Who’s locked in? 🔒' : 'Who’s playing 🎄';
+    const done = players.filter((p) => p.submitted).length;
+    if (started) {
+      count.textContent = `${done} / ${players.length} locked in`;
+      sub.textContent = status === 'open'
+        ? (done === players.length ? 'Everyone has locked in their guesses! 🎉' : 'Players with ⏳ are still making their guesses.')
+        : 'Guessing is closed. Players marked ✗ didn’t submit in time.';
+      bar.style.width = `${players.length ? (done / players.length) * 100 : 0}%`;
+    } else {
+      count.textContent = `${players.length} ${players.length === 1 ? 'player' : 'players'} so far`;
+      sub.textContent = players.length
+        ? 'Here’s who the admin has added so far. More may join before the game starts.'
+        : 'No players yet. The admin is still adding people.';
+    }
+    progress.classList.toggle('hidden', !started);
+
+    const seenIds = new Set();
+    const ordered = players.map((p, i) => {
+      seenIds.add(p.id);
+      let t = tiles.get(p.id);
+      if (!t) { t = makeTile(p, i); tiles.set(p.id, t); }
+      const st = statusOf(p, status);
+      const prev = t.dataset.state;
+      t.dataset.state = st ? st[0] : '';
+      t.classList.toggle('is-ok', st?.[0] === 'ok');
+      t.classList.toggle('is-wait', st?.[0] === 'wait');
+      t.classList.toggle('is-miss', st?.[0] === 'miss');
+      t._badge.classList.toggle('hidden', !st);
+      if (st) t._badge.textContent = st[1];
+      if (!firstPaint && prev === 'wait' && st?.[0] === 'ok') {
+        t.classList.remove('just-locked'); void t.offsetWidth; t.classList.add('just-locked');
+      }
+      return t;
+    });
+    for (const [id, t] of tiles) if (!seenIds.has(id)) { t.remove(); tiles.delete(id); }
+    // only touch the DOM order when it actually changed (re-inserting restarts animations)
+    const current = [...grid.children];
+    if (current.length !== ordered.length || current.some((n, i) => n !== ordered[i])) grid.replaceChildren(...ordered);
+    if (!players.length) grid.replaceChildren(el('div', { class: 'state', style: 'padding:12px' }, el('p', {}, '⛄ Nobody here yet…')));
+    firstPaint = false;
+  }
+
+  return { node, update };
+}
+
+/** Load the players card now and refresh it every 20s while this screen is shown. */
+function startPlayersPoll(pc) {
+  const refresh = () => api('/api/players').then(pc.update).catch(() => {});
+  refresh();
+  playersPoll = setInterval(refresh, 20000);
+}
 
 /** Waiting room: mini-game + background check for the admin starting the event. */
 function renderWaitingRoom() {
@@ -21,10 +119,13 @@ function renderWaitingRoom() {
       el('span', { class: 'spacer' }),
       el('span', { class: 'pill' }, 'Mini-game')),
     el('p', { class: 'sub' }, 'Jump over trees, snowmen and gift piles. Hold to jump higher, and grab floating presents for bonus points.'));
+  const pc = playersCard();
   show(
     stateCard('⏳', 'The game hasn’t started yet', 'The admin is still setting things up. We’ll let you know the moment guessing opens.', refreshButton()),
-    gameCard);
+    gameCard,
+    pc.node);
   miniGame = SleighRun.mount(gameCard);
+  startPlayersPoll(pc);
   startPoll = setInterval(async () => {
     try {
       const latest = await api('/api/game');
@@ -59,14 +160,18 @@ function render() {
     return renderLockedIn();
   }
   if (game.status === 'closed') {
-    return show(stateCard('🔒', 'Guessing is closed', 'You didn’t submit in time, so your score is 0 this round. Results are on the way!', refreshButton()));
+    const pc = playersCard();
+    show(stateCard('🔒', 'Guessing is closed', 'You didn’t submit in time, so your score is 0 this round. Results are on the way!', refreshButton()), pc.node);
+    return startPlayersPoll(pc);
   }
-  return show(el('section', { class: 'card state' },
+  const pc = playersCard();
+  show(el('section', { class: 'card state' },
     el('div', { class: 'emoji' }, '🎄'),
     el('div', { style: 'margin-top:10px' }, el('span', { class: 'pill' }, 'Pending')),
     el('h2', {}, 'Ready, ', el('span', { class: 'hand' }, me.name.split(' ')[0]), '?'),
     el('p', {}, `There are ${game.participants.length} players. Guess who is giving a gift to whom. You get one shot, so think it through!`),
-    el('button', { class: 'green', onclick: renderForm }, 'Start guessing →')));
+    el('button', { class: 'green', onclick: renderForm }, 'Start guessing →')), pc.node);
+  startPlayersPoll(pc);
 }
 
 function renderForm() {
@@ -135,8 +240,10 @@ function renderLockedIn() {
   const order = Object.fromEntries(game.participants.map((p, i) => [p.id, i]));
   const guesses = [...(game.guesses || [])].sort((a, b) => order[a.giver] - order[b.giver]);
   const submittedAt = game.submittedAt ? new Date(game.submittedAt) : null;
+  const pc = playersCard();
   show(
     stateCard('🎁', 'Guesses locked in!', 'Now we wait for the big reveal. Refresh after the admin posts the final result to see your score.', refreshButton()),
+    pc.node,
     el('section', { class: 'card' },
       el('div', { class: 'row' },
         el('div', {}, el('span', { class: 'eyebrow' }, 'Your answers'), el('h2', { style: 'margin-top:4px' }, 'Your locked-in guesses')),
@@ -149,6 +256,7 @@ function renderLockedIn() {
         el('div', { class: 'r-giver' }, person(g.giver)),
         el('span', { class: 'arrow' }, '🎁→'),
         el('div', { class: 'r-receiver' }, person(g.receiver)))))));
+  startPlayersPoll(pc);
 }
 
 function renderResults() {

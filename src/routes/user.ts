@@ -45,6 +45,37 @@ router.get('/game', async (req, res) => {
   res.json(body);
 });
 
+// Who's playing. Before the start: users the admin has enabled so far.
+// After the start: the locked-in participants plus whether each has submitted
+// (never what they guessed).
+router.get('/players', async (req, res) => {
+  const event = await getEvent();
+  const me = userId(req);
+  if (event.status === 'setup') {
+    const users = await User.find({ enabled: true }).sort({ name: 1 });
+    res.json({
+      status: event.status,
+      players: users.map((u) => ({ id: String(u._id), name: u.name, avatar: u.avatar ?? null, isMe: String(u._id) === me })),
+    });
+    return;
+  }
+  const [users, submissions] = await Promise.all([
+    User.find({ _id: { $in: event.participants } }).sort({ name: 1 }),
+    Submission.find({ user: { $in: event.participants } }, { user: 1 }),
+  ]);
+  const submitted = new Set(submissions.map((s) => String(s.user)));
+  res.json({
+    status: event.status,
+    players: users.map((u) => ({
+      id: String(u._id),
+      name: u.name,
+      avatar: u.avatar ?? null,
+      isMe: String(u._id) === me,
+      submitted: submitted.has(String(u._id)),
+    })),
+  });
+});
+
 router.post('/game/submit', async (req, res) => {
   const event = await getEvent();
   const me = userId(req);
