@@ -292,6 +292,28 @@ function renderResults() {
   if (great) setTimeout(confetti, 400);
 }
 
+/** Let the logged-in player change their own password. */
+async function changePassword() {
+  const ok = await UI.prompt({
+    title: 'Change your password', icon: '🔑', confirmText: 'Update password',
+    message: 'Enter your current password, then choose a new one.',
+    fields: [
+      { name: 'current', label: 'Current password', type: 'password', autocomplete: 'current-password' },
+      { name: 'next', label: 'New password', type: 'password', autocomplete: 'new-password' },
+      { name: 'confirm', label: 'Confirm new password', type: 'password', autocomplete: 'new-password' },
+    ],
+    validate: (v) => {
+      if (!v.current) return 'Enter your current password.';
+      if (v.next.length < 4) return 'New password must be at least 4 characters.';
+      if (v.next !== v.confirm) return 'The new passwords don’t match.';
+      if (v.next === v.current) return 'New password must be different from the current one.';
+      return null;
+    },
+    onSubmit: (v) => api('/api/auth/password', { method: 'POST', body: { currentPassword: v.current, newPassword: v.next } }),
+  });
+  if (ok) UI.success('Password updated 🔒');
+}
+
 async function load() {
   try {
     game = await api('/api/game');
@@ -307,6 +329,8 @@ requireLogin('user').then((user) => {
   me = user;
   document.body.insertBefore(topbar(
     el('span', { class: 'me' }, who(me.name, me.avatar)),
+    el('button', { class: 'ghost small', title: 'Change your password', 'aria-label': 'Change password', onclick: changePassword },
+      '🔑', el('span', { class: 'btn-label' }, 'Password')),
     el('button', { class: 'ghost small', onclick: logout }, 'Log out')), view);
   load();
 });

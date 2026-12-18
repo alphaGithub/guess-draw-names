@@ -129,6 +129,7 @@ h1, h2, h3 { line-height: 1.2; letter-spacing: -0.01em; }
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
 .topbar .row { flex-wrap: nowrap; }
+.topbar .btn-label { margin-left: 2px; }
 .brand { display: flex; white-space: nowrap; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; color: var(--text); }
 .brand:hover { text-decoration: none; }
 .brand-mark {
@@ -599,6 +600,7 @@ dialog.modal.closing { animation: pop-out 0.18s var(--ease) both; }
   .toast { max-width: none; }
   .hide-sm { display: none !important; }
   .topbar .me .hand { display: none; }
+  .topbar .btn-label { display: none; }
   .reveal-row { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); row-gap: 6px; }
   .r-guess { grid-column: 1 / -1; justify-content: flex-start; padding-left: 42px; }
   .brand .brand-text { display: none; }

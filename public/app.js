@@ -295,14 +295,23 @@ const UI = (() => {
       dialog.addEventListener('cancel', (e) => { e.preventDefault(); finish(null); });
       dialog.addEventListener('click', (e) => { if (e.target === dialog) finish(null); }); // backdrop click
 
-      form.addEventListener('submit', (e) => {
+      const fail = (msg) => {
+        error.textContent = msg;
+        form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
+      };
+      form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const values = Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, v.value]));
         const problem = opts.validate?.(values);
-        if (problem) {
-          error.textContent = problem;
-          form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
-          return;
+        if (problem) return fail(problem);
+        // optional async action: keep the dialog open and show the error if it fails
+        if (opts.onSubmit) {
+          error.textContent = '';
+          try {
+            await withLoading(okBtn, () => opts.onSubmit(values));
+          } catch (err) {
+            return fail(err.message || 'Something went wrong');
+          }
         }
         finish(opts.fields ? values : true);
       });

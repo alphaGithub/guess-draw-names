@@ -63,3 +63,4 @@ In MongoDB Atlas → **Network Access**, allow Render to connect (`0.0.0.0/0`, o
 | POST | `/api/admin/users/:id/reset-link` | admin (returns a one-time token valid 15 min) |
 | DELETE | `/api/admin/users/:id/submission` | admin (clear a player's guesses while open) |
 | GET | `/api/auth/reset/:token` · POST `/api/auth/reset` | anyone with a valid reset link |
+| POST | `/api/auth/password` | logged-in player (change own password; needs current one) |

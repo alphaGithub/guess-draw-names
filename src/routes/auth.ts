@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { timingSafeEqual } from 'node:crypto';
 import { config } from '../config';
 import { User } from '../models';
-import { clearSession, readSession, setSession } from '../auth';
+import { clearSession, readSession, requireRole, setSession } from '../auth';
 import { hashResetToken, isWellFormedToken } from '../passwordReset';
 
 const router = Router();
@@ -83,6 +83,41 @@ router.post('/reset', async (req, res) => {
     return;
   }
   res.json({ ok: true, username: user.username });
+});
+
+// Logged-in player changes their own password (must confirm the current one).
+router.post('/password', requireRole('user'), async (req, res) => {
+  const currentPassword = req.body?.currentPassword;
+  const newPassword = req.body?.newPassword;
+  if (typeof currentPassword !== 'string' || !currentPassword) {
+    res.status(400).json({ error: 'Enter your current password' });
+    return;
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 4) {
+    res.status(400).json({ error: 'New password must be at least 4 characters' });
+    return;
+  }
+  const session = req.session as { role: 'user'; userId: string };
+  const user = await User.findById(session.userId);
+  if (!user) {
+    clearSession(res);
+    res.status(401).json({ error: 'Not logged in' });
+    return;
+  }
+  if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+    res.status(400).json({ error: 'Your current password is incorrect' });
+    return;
+  }
+  if (currentPassword === newPassword) {
+    res.status(400).json({ error: 'New password must be different from the current one' });
+    return;
+  }
+  user.passwordHash = await bcrypt.hash(newPassword, 10);
+  // any outstanding admin reset link is no longer needed
+  user.resetTokenHash = undefined;
+  user.resetTokenExpires = undefined;
+  await user.save();
+  res.json({ ok: true });
 });
 
 router.get('/me', async (req, res) => {
