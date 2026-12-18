@@ -35,9 +35,20 @@ Both can use the same Atlas cluster (`MONGODB_URI`), because the data lives in s
 
 ## Deploy on Render
 
-- Use the `render.yaml` blueprint, or create a Web Service with build command `npm ci && npm run build`, start command `npm run start`, and health check `/health`.
-- Set `APP_ENV=prod`, `MONGODB_URI`, `ADMIN_USER`, `ADMIN_PASSWORD` and `JWT_SECRET`.
-- In MongoDB Atlas → **Network Access**, allow Render to connect (`0.0.0.0/0`, or Render's outbound IPs).
+Create a **Web Service** in the Render dashboard:
+
+| Setting | Value |
+|---|---|
+| Runtime | Node |
+| Build Command | `npm ci && npm run build` |
+| Start Command | `npm run start` |
+| Health Check Path | `/health` |
+
+Environment variables: `APP_ENV=prod`, `MONGODB_URI`, `ADMIN_USER`, `ADMIN_PASSWORD`, and `JWT_SECRET` (a long random string).
+
+**Don't set `PORT`.** Render sets it for you (default `10000`), and the app reads it automatically.
+
+In MongoDB Atlas → **Network Access**, allow Render to connect (`0.0.0.0/0`, or Render's outbound IPs).
 
 ## API
 
