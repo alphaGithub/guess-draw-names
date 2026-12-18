@@ -1,55 +1,18 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <title>Admin Panel</title>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin Panel</title>
+  <meta name="theme-color" content="#050f17">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎁</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header>
-    <h1>🎄 Admin</h1>
-    <div class="row"><a href="/leaderboard" target="_blank">Leaderboard</a><button class="secondary small" onclick="logout()">Log out</button></div>
-  </header>
-  <main>
-    <section class="card">
-      <h2>Event <span id="status"></span></h2>
-      <p id="eventInfo" class="muted"></p>
-      <div class="row" id="eventActions"></div>
-      <p class="error" id="eventError"></p>
-    </section>
-
-    <section class="card hidden" id="resultCard">
-      <h2>Final result</h2>
-      <p class="muted">Enter who actually gave a gift to whom. Saving closes guessing and publishes scores. You can save again to correct mistakes.</p>
-      <form id="resultForm"></form>
-    </section>
-
-    <section class="card">
-      <h2>Users</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Name</th><th>Username</th><th>In game</th><th>Submitted</th><th>Score</th><th></th></tr></thead>
-          <tbody id="users"></tbody>
-        </table>
-      </div>
-      <p class="error" id="usersError"></p>
-    </section>
-
-    <section class="card">
-      <h2>Add user</h2>
-      <form id="addUser">
-        <label for="newName">Name</label>
-        <input id="newName" required>
-        <label for="newUsername">Username</label>
-        <input id="newUsername" required autocomplete="off">
-        <label for="newPassword">Password</label>
-        <input id="newPassword" required autocomplete="new-password">
-        <p class="error" id="addError"></p>
-        <button type="submit">Add user</button>
-      </form>
-    </section>
-  </main>
+  <main id="view"></main>
   <script src="/app.js"></script>
   <script src="/admin.js"></script>
 </body>

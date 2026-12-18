@@ -1,44 +1,19 @@
 <!doctype html>
 <html lang="en">
 <head>
+  <title>Leaderboard</title>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Leaderboard</title>
+  <meta name="theme-color" content="#050f17">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎁</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header>
-    <h1>🏆 Secret Santa Leaderboard</h1>
-    <a href="/">Log in</a>
-  </header>
   <main id="view"></main>
   <script src="/app.js"></script>
-  <script>
-    const view = document.getElementById('view');
-    api('/api/public/leaderboard').then((data) => {
-      if (data.status !== 'published') {
-        view.replaceChildren(el('div', { class: 'card center' },
-          el('h2', {}, '🎄 Results aren’t out yet'),
-          el('p', { class: 'muted' }, 'Check back after the big reveal!')));
-        return;
-      }
-      view.replaceChildren(
-        el('div', { class: 'card' },
-          el('h2', {}, 'Scores'),
-          el('div', { class: 'table-wrap' }, el('table', {},
-            el('thead', {}, el('tr', {}, el('th', {}, 'Rank'), el('th', {}, 'Name'), el('th', {}, 'Score'))),
-            el('tbody', {}, data.leaderboard.map((r) => el('tr', { class: `rank-${r.rank}` },
-              el('td', {}, r.rank),
-              el('td', {}, r.name, r.submitted ? '' : el('span', { class: 'muted' }, ' (no guesses)')),
-              el('td', {}, `${r.score} / ${data.total}`))))))),
-        el('div', { class: 'card' },
-          el('h2', {}, 'Who gave to whom'),
-          el('div', { class: 'table-wrap' }, el('table', {},
-            el('thead', {}, el('tr', {}, el('th', {}, 'Giver'), el('th', {}, 'Receiver'))),
-            el('tbody', {}, data.pairs.map((p) => el('tr', {}, el('td', {}, p.giver), el('td', {}, `🎁 ${p.receiver}`))))))));
-    }).catch((err) => {
-      view.replaceChildren(el('div', { class: 'card center' }, el('p', { class: 'error' }, err.message)));
-    });
-  </script>
+  <script src="/leaderboard.js"></script>
 </body>
 </html>
