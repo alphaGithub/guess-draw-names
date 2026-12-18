@@ -1,5 +1,50 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Draw Names</title></head>
-<body><h1>Draw Names</h1></body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secret Santa Guess</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <div class="card login-box">
+      <h1 class="center" style="color:var(--red);margin:0">🎄 Secret Santa Guess</h1>
+      <p class="center muted">Who's giving a gift to whom? Log in to guess.</p>
+      <form id="login">
+        <label for="username">Username</label>
+        <input id="username" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <p class="error" id="error"></p>
+        <button type="submit" style="width:100%">Log in</button>
+      </form>
+      <p class="center muted" style="margin-bottom:0"><a href="/leaderboard">View leaderboard</a></p>
+    </div>
+  </main>
+  <script src="/app.js"></script>
+  <script>
+    api('/api/auth/me').then((me) => {
+      location.href = me.role === 'admin' ? '/admin.html' : '/dashboard.html';
+    }).catch(() => {});
+
+    document.getElementById('login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const error = document.getElementById('error');
+      error.textContent = '';
+      try {
+        const { role } = await api('/api/auth/login', {
+          method: 'POST',
+          body: {
+            username: document.getElementById('username').value,
+            password: document.getElementById('password').value,
+          },
+        });
+        location.href = role === 'admin' ? '/admin.html' : '/dashboard.html';
+      } catch (err) {
+        error.textContent = err.message;
+      }
+    });
+  </script>
+</body>
 </html>
