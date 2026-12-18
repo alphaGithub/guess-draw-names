@@ -2,7 +2,41 @@ const view = document.getElementById('view');
 let game = null;
 let me = null;
 
-const show = (...nodes) => view.replaceChildren(...nodes);
+let miniGame = null;
+let startPoll = null;
+
+const show = (...nodes) => {
+  miniGame?.destroy();
+  miniGame = null;
+  clearInterval(startPoll);
+  startPoll = null;
+  view.replaceChildren(...nodes);
+};
+
+/** Waiting room: mini-game + background check for the admin starting the event. */
+function renderWaitingRoom() {
+  const gameCard = el('section', { class: 'card' },
+    el('div', { class: 'row' },
+      el('div', {}, el('span', { class: 'eyebrow' }, 'While you wait'), el('h2', { style: 'margin-top:4px' }, '🛷 Sleigh Run')),
+      el('span', { class: 'spacer' }),
+      el('span', { class: 'pill' }, 'Mini-game')),
+    el('p', { class: 'sub' }, 'Jump over trees, snowmen and gift piles. Hold to jump higher, and grab floating presents for bonus points.'));
+  show(
+    stateCard('⏳', 'The game hasn’t started yet', 'The admin is still setting things up. We’ll let you know the moment guessing opens.', refreshButton()),
+    gameCard);
+  miniGame = SleighRun.mount(gameCard);
+  startPoll = setInterval(async () => {
+    try {
+      const latest = await api('/api/game');
+      if (latest.status !== 'setup') {
+        clearInterval(startPoll);
+        startPoll = null;
+        game = latest;
+        UI.toast('🎄 The game has started! Hit Refresh when you’re ready to guess.', 'success', 10000);
+      }
+    } catch { /* ignore transient errors */ }
+  }, 20000);
+}
 
 function stateCard(emoji, title, text, ...extra) {
   return el('section', { class: 'card state' },
@@ -16,9 +50,7 @@ function refreshButton() {
 }
 
 function render() {
-  if (game.status === 'setup') {
-    return show(stateCard('⏳', 'The game hasn’t started yet', 'The admin is still setting things up. Check back soon!', refreshButton()));
-  }
+  if (game.status === 'setup') return renderWaitingRoom();
   if (!game.isParticipant) {
     return show(stateCard('🦌', 'You’re not in this round', 'Looks like you weren’t added to this game. Ask the admin if that’s a mistake.'));
   }
