@@ -71,6 +71,61 @@ async function deleteUser(u) {
   if (ok) await act(() => api(`/api/admin/users/${u.id}`, { method: 'DELETE' }), `${u.name} deleted`);
 }
 
+/** Create a 15-minute one-time password reset link and show it with copy/share + countdown. */
+async function shareResetLink(u) {
+  let data;
+  try {
+    data = await api(`/api/admin/users/${u.id}/reset-link`, { method: 'POST' });
+  } catch (err) {
+    if (err.status === 401) location.href = '/';
+    UI.error(err.message);
+    return;
+  }
+  const link = `${location.origin}/reset.html?token=${encodeURIComponent(data.token)}`;
+  const left = el('b', { class: 'mono' });
+  const copy = el('button', { type: 'button', class: 'small green' }, 'Copy');
+  copy.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(link); UI.success('Reset link copied'); }
+    catch { UI.info('Select the link and copy it manually'); }
+  });
+  const share = navigator.share ? el('button', { type: 'button', class: 'ghost' }, '📤 Share') : null;
+  share?.addEventListener('click', () => navigator.share({
+    title: 'Reset your Secret Santa password',
+    text: `Hi ${u.name.split(' ')[0]}! Use this link within 15 minutes to set a new password:`,
+    url: link,
+  }).catch(() => {}));
+  const close = el('button', { type: 'button', class: 'green' }, 'Done');
+  const linkBox = el('code', { tabindex: '0' }, link);
+  const dialog = el('dialog', { class: 'modal' },
+    el('div', { class: 'modal-body' },
+      el('div', { class: 'row', style: 'gap:12px;margin-bottom:12px' }, avatar(u.name, u.avatar, 'lg'),
+        el('div', {}, el('h3', { style: 'margin:0' }, 'Password reset link'), el('span', { class: 'hand muted' }, u.name))),
+      el('p', { class: 'msg' }, 'Send this link to the player. It works once and expires in ', left, '. Making a new link cancels this one.'),
+      el('div', { class: 'share reset-share' }, el('span', {}, '🔑'), linkBox, copy)),
+    el('div', { class: 'modal-actions' }, share, el('span', { class: 'spacer' }), close));
+  document.body.append(dialog);
+  const end = new Date(data.expiresAt).getTime();
+  const tick = () => {
+    const ms = Math.max(0, end - Date.now());
+    left.textContent = `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
+    if (ms <= 0) { clearInterval(timer); left.textContent = 'now (expired)'; copy.disabled = true; linkBox.classList.add('expired'); }
+  };
+  const timer = setInterval(tick, 1000);
+  tick();
+  const finish = () => {
+    clearInterval(timer);
+    if (dialog.open) dialog.close();
+    dialog.classList.add('closing');
+    setTimeout(() => dialog.remove(), 180);
+  };
+  close.addEventListener('click', finish);
+  dialog.addEventListener('cancel', (e) => { e.preventDefault(); finish(); });
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) finish(); });
+  linkBox.addEventListener('focus', () => getSelection().selectAllChildren(linkBox));
+  dialog.showModal();
+  copy.focus();
+}
+
 async function resetGuesses(u) {
   const ok = await UI.confirm({
     title: `Reset ${u.name}’s guesses?`,
@@ -193,6 +248,7 @@ function usersCard() {
         event.status === 'open' && u.participant && u.submitted
           ? el('button', { class: 'ghost small', title: 'Let this player guess again', onclick: () => resetGuesses(u) }, '↩ Reset guesses')
           : null,
+        el('button', { class: 'ghost small', title: 'Create a 15-minute password reset link', onclick: () => shareResetLink(u) }, '🔑 Reset link'),
         el('button', { class: 'ghost small', onclick: () => editUser(u) }, 'Edit'),
         el('button', { class: 'danger-ghost small', onclick: () => deleteUser(u) }, 'Delete'))));
   });

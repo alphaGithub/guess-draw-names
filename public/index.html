@@ -42,6 +42,14 @@
     const pw = passwordInput({ id: 'password', autocomplete: 'current-password' });
     document.getElementById('pwSlot').replaceWith(pw.wrap);
 
+    // Arriving from a password reset: pre-fill the username.
+    const presetUser = new URLSearchParams(location.search).get('u');
+    if (presetUser) {
+      document.getElementById('username').value = presetUser;
+      history.replaceState(null, '', '/');
+      setTimeout(() => pw.input.focus());
+    }
+
     const form = document.getElementById('login');
     const error = document.getElementById('error');
     form.addEventListener('submit', async (e) => {

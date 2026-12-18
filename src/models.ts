@@ -20,6 +20,9 @@ const userSchema = new Schema(
     passwordHash: { type: String, required: true },
     enabled: { type: Boolean, default: true },
     avatar: { type: String, default: null },
+    // one-time password reset link (hash of the token + expiry)
+    resetTokenHash: { type: String, default: undefined, index: { sparse: true } },
+    resetTokenExpires: { type: Date, default: undefined },
   },
   { timestamps: true },
 );

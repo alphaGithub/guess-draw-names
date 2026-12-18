@@ -6,6 +6,7 @@ import { getEvent, Submission, User } from '../models';
 import { HttpError, parsePairs, recomputeScores } from '../game';
 import { requireRole } from '../auth';
 import { parseAvatar } from '../avatars';
+import { newResetToken } from '../passwordReset';
 
 const router = Router();
 router.use(requireRole('admin'));
@@ -97,6 +98,18 @@ router.delete('/users/:id', async (req, res) => {
   await User.deleteOne({ _id: req.params.id });
   await Submission.deleteOne({ user: req.params.id });
   res.json({ ok: true });
+});
+
+// Create a one-time password reset link for a user (valid 15 minutes; replaces any older link).
+router.post('/users/:id/reset-link', async (req, res) => {
+  if (!isValidObjectId(req.params.id)) throw new HttpError(404, 'User not found');
+  const user = await User.findById(req.params.id);
+  if (!user) throw new HttpError(404, 'User not found');
+  const { token, hash, expiresAt } = newResetToken();
+  user.resetTokenHash = hash;
+  user.resetTokenExpires = expiresAt;
+  await user.save();
+  res.status(201).json({ token, expiresAt });
 });
 
 // Clear one player's submitted guesses so they can guess again (only while guessing is open).

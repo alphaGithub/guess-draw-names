@@ -4,6 +4,7 @@ import { timingSafeEqual } from 'node:crypto';
 import { config } from '../config';
 import { User } from '../models';
 import { clearSession, readSession, setSession } from '../auth';
+import { hashResetToken, isWellFormedToken } from '../passwordReset';
 
 const router = Router();
 
@@ -43,6 +44,45 @@ router.post('/login', async (req, res) => {
 router.post('/logout', (_req, res) => {
   clearSession(res);
   res.json({ ok: true });
+});
+
+const LINK_INVALID = 'This reset link is invalid or has expired. Ask the admin for a new one.';
+
+// Check a reset link before showing the form.
+router.get('/reset/:token', async (req, res) => {
+  const { token } = req.params;
+  const user = isWellFormedToken(token)
+    ? await User.findOne({ resetTokenHash: hashResetToken(token), resetTokenExpires: { $gt: new Date() } })
+    : null;
+  if (!user) {
+    res.status(410).json({ error: LINK_INVALID });
+    return;
+  }
+  res.json({ name: user.name, avatar: user.avatar ?? null, expiresAt: user.resetTokenExpires });
+});
+
+// Use a reset link: set the new password and burn the token in one atomic update.
+router.post('/reset', async (req, res) => {
+  const token = req.body?.token;
+  const password = req.body?.password;
+  if (typeof password !== 'string' || password.length < 4) {
+    res.status(400).json({ error: 'Password must be at least 4 characters' });
+    return;
+  }
+  if (!isWellFormedToken(token)) {
+    res.status(410).json({ error: LINK_INVALID });
+    return;
+  }
+  const passwordHash = await bcrypt.hash(password, 10);
+  const user = await User.findOneAndUpdate(
+    { resetTokenHash: hashResetToken(token), resetTokenExpires: { $gt: new Date() } },
+    { $set: { passwordHash }, $unset: { resetTokenHash: 1, resetTokenExpires: 1 } },
+  );
+  if (!user) {
+    res.status(410).json({ error: LINK_INVALID });
+    return;
+  }
+  res.json({ ok: true, username: user.username });
 });
 
 router.get('/me', async (req, res) => {

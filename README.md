@@ -60,3 +60,6 @@ In MongoDB Atlas → **Network Access**, allow Render to connect (`0.0.0.0/0`, o
 | GET/POST | `/api/admin/users` · PATCH/DELETE `/api/admin/users/:id` | admin |
 | GET | `/api/admin/event` · POST `/api/admin/event/{start,close,result,reset}` | admin |
 | GET | `/api/public/leaderboard` | anyone |
+| POST | `/api/admin/users/:id/reset-link` | admin (returns a one-time token valid 15 min) |
+| DELETE | `/api/admin/users/:id/submission` | admin (clear a player's guesses while open) |
+| GET | `/api/auth/reset/:token` · POST `/api/auth/reset` | anyone with a valid reset link |
